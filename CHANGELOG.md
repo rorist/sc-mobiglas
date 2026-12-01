@@ -1,5 +1,11 @@
 # Changelog: sc-mobiglas
 
+## [0.3.5] - 2026-12-01
+
+### Added
+
+- **Fixed location**: country-code hints — type "Zurich, CH" and the Swiss city wins over distant namesakes. The resolved city is shown in the settings.
+
 ## [0.3.4] - 2026-12-01
 
 ### Fixed

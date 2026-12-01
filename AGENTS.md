@@ -11,6 +11,8 @@ gabbro — 260×260 round (`targetPlatforms` in `package.json`)
 **Description:** Watchface inspired by the Star Citizen mobiGlas holographic UI — panel-based
 layout, Rajdhani font, cyan-on-black palette.
 
+> **Official docs (agent-friendly):** `https://developer.repebble.com/llms.txt` — index of every guide/reference page. Each page has a Markdown version: replace the trailing `/` or `/index.html` with `.md`. Whole-doc dumps: `/guides/llms-full.txt`, `/docs/c/llms-full.txt`, `/docs/pebblekit-js/llms-full.txt`; symbol index: `/api-index.json`. See also `https://developer.repebble.com/guides/ai-agents.md` (Building with AI Coding Agents).
+
 > ⚠️ This file is the authoritative project reference. Read it fully before writing any code.
 > **Serena memories:** if a `.serena/` directory exists in the CWD, it may be used (project
 > memories, notes). Updating memories is **optional** — only when necessary (major milestone or

@@ -10,6 +10,14 @@ module.exports = function (minified) {
   var clayConfig = this;
 
   clayConfig.on(clayConfig.EVENTS.AFTER_BUILD, function () {
+    // Show which location the weather actually uses (resolved PKJS-side
+    // and injected into this page by Clay from the phone localStorage).
+    var results = clayConfig.getItemById('location-results');
+    if (results && typeof window !== 'undefined' && window.claySettings &&
+        window.claySettings.KEY_LOCATION_RESOLVED) {
+      results.set('Weather uses: ' + window.claySettings.KEY_LOCATION_RESOLVED);
+    }
+
     var btn = clayConfig.getItemById('reset-colors-btn');
     if (!btn) return;
     btn.on('click', function () {

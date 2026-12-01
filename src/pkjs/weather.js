@@ -83,46 +83,103 @@ function get_fixed_city() {
   }
 }
 
-// Resolves a city name (top Open-Meteo result, cached) then resumes the
-// weather flow; falls back to GPS on failure.
-function geocode_city(name) {
-  var coords = load_geocode(name);
+// Resolves a city then resumes the weather flow; falls back to GPS on
+// failure. Input format: "City" or "City, CC" (2-letter country code hint
+// — wins over distant namesakes). Extra spaces are tolerated.
+function geocode_city(input, no_retry) {
+  var raw = String(input).trim().replace(/\s+/g, ' ')
+    .replace(/\s*,\s*/g, ', ');
+  var coords = load_geocode(raw);
   if (coords) {
     do_fetch({ lat: coords.lat, lon: coords.lon });
     return;
   }
+  var m = raw.match(/^(.+?)\s*,\s*([A-Za-z]{2})$/);
+  var base = m ? m[1].trim() : raw;
+  var hint = m ? m[2].toUpperCase() : null;
+  search_city(raw, base, hint, no_retry);
+}
+
+// Country-code hint preferred (count=5); without hint the top result is
+// taken. No match with a hint → GPS (never a silent wrong country); no
+// match at all → one retry with the raw string (names containing commas).
+function search_city(raw, base, hint, no_retry) {
   var url = 'https://geocoding-api.open-meteo.com/v1/search' +
-    '?name=' + encodeURIComponent(name) +
-    '&count=1&language=en&format=json';
+    '?name=' + encodeURIComponent(base) +
+    '&count=5&language=en&format=json';
   var req = new XMLHttpRequest();
   req.onload = function () {
-    var lat = null;
-    var lon = null;
+    var results = null;
     try {
-      var r = (JSON.parse(req.responseText).results || [])[0];
-      if (r) {
-        lat = r.latitude;
-        lon = r.longitude;
-      }
+      results = JSON.parse(req.responseText).results || [];
     } catch (e) {}
-    if (typeof lat !== 'number' || typeof lon !== 'number') {
-      console.log('Geocoding failed for "' + name + '" — using GPS');
+    var pick = null;
+    if (results && results.length > 0) {
+      if (hint) {
+        for (var i = 0; i < results.length; i++) {
+          if (String(results[i].country_code || '').toUpperCase() === hint) {
+            pick = results[i];
+            break;
+          }
+        }
+        if (!pick) {
+          console.log('No match for "' + base + '" in ' + hint +
+            ' — using GPS');
+          mark_location('Phone GPS');
+          do_fetch(null);
+          return;
+        }
+      } else {
+        pick = results[0];
+      }
+    }
+    if (!pick) {
+      if (hint && !no_retry) {
+        search_city(raw, raw, null, true);
+        return;
+      }
+      console.log('No match for "' + base + '" — using GPS');
+      mark_location('Phone GPS');
       do_fetch(null);
       return;
     }
+    var lat = pick.latitude;
+    var lon = pick.longitude;
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      console.log('Geocode returned no coordinates — using GPS');
+      mark_location('Phone GPS');
+      do_fetch(null);
+      return;
+    }
+    var city = pick.name + (pick.country_code ? ', ' + pick.country_code : '');
     try {
-      localStorage.setItem(GEOCACHE_PREFIX + name.toLowerCase(),
-        JSON.stringify({ lat: lat, lon: lon }));
+      localStorage.setItem(GEOCACHE_PREFIX + raw.toLowerCase(),
+        JSON.stringify({ lat: lat, lon: lon, city: city }));
     } catch (e) {}
-    console.log('Geocoded "' + name + '" to ' + lat + ',' + lon);
+    mark_location(city);
+    console.log('Geocoded "' + base + '"' +
+      (hint ? ' (' + hint + ')' : '') + ' → "' + city + '" ' + lat + ',' + lon);
     do_fetch({ lat: lat, lon: lon });
   };
   req.onerror = function () {
-    console.log('Geocoding request error for "' + name + '" — using GPS');
+    console.log('Geocode network error (status ' + req.status + ') — using GPS');
+    mark_location('Phone GPS');
     do_fetch(null);
   };
   req.open('GET', url);
   req.send();
+}
+
+// Records which location the weather actually uses, so the settings page
+// can display it on its next open (the page reads the injected
+// window.claySettings; it has no network access itself).
+function mark_location(display) {
+  try {
+    var s = JSON.parse(localStorage.getItem('clay-settings')) || {};
+    if (s.KEY_LOCATION_RESOLVED === display) return;
+    s.KEY_LOCATION_RESOLVED = display;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  } catch (e) {}
 }
 
 function send_weather(payload) {
@@ -238,6 +295,7 @@ function fetch() {
     geocode_city(city.name);
     return;
   }
+  mark_location('Phone GPS');
   do_fetch(null);
 }
 

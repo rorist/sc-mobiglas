@@ -116,10 +116,15 @@ module.exports = [
         "type": "input",
         "messageKey": "KEY_LOCATION_NAME",
         "label": "Fixed location (city)",
-        "description": "Fixes the weather location - saves battery, works without GPS. Empty = phone GPS",
+        "description": "Fixes the weather location - saves battery, works without GPS. City name, optionally with a country code (e.g. 'Zurich, CH'). Empty = phone GPS",
         "attributes": {
-          "placeholder": "e.g. Zurich"
+          "placeholder": "e.g. Zurich, CH"
         }
+      },
+      {
+        "type": "text",
+        "id": "location-results",
+        "defaultValue": ""
       }
     ]
   },
