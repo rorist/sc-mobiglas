@@ -135,18 +135,16 @@ module.exports = [
         "type": "input",
         "messageKey": "KEY_LATITUDE",
         "label": "Latitude",
-        "description": "Filled by the search, or enter manually. Clear both fields to use the phone GPS.",
         "attributes": {
-          "placeholder": "e.g. 47.3769"
+          "placeholder": "e.g. 47.516"
         }
       },
       {
         "type": "input",
         "messageKey": "KEY_LONGITUDE",
         "label": "Longitude",
-        "description": "e.g. 8.5417 (west/south = negative)",
         "attributes": {
-          "placeholder": "e.g. 8.5417"
+          "placeholder": "e.g. 8.63282"
         }
       }
     ]
