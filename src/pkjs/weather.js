@@ -25,12 +25,14 @@ function wmo_label(code) {
 var CACHE_KEY = 'sc-weather-cache';
 var CACHE_TTL_MS = 10 * 60 * 1000; // 10 min, matches geolocation maximumAge
 
-function load_cache() {
+// The cache is keyed by location ("lat,lon" or "gps"): changing the fixed
+// location immediately invalidates the stored payload (no stale city data).
+function load_cache(loc_key) {
   try {
     var raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     var c = JSON.parse(raw);
-    if (!c || !c.p) return null;
+    if (!c || !c.p || c.ll !== loc_key) return null; // stale / other location
     var age = Date.now() - c.t;
     if (!isFinite(age) || age < 0 || age > CACHE_TTL_MS) return null; // stale
     return { payload: c.p, age_s: Math.round(age / 1000) };
@@ -40,11 +42,29 @@ function load_cache() {
   }
 }
 
-function save_cache(payload) {
+function save_cache(payload, loc_key) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), p: payload }));
+    localStorage.setItem(CACHE_KEY,
+      JSON.stringify({ t: Date.now(), p: payload, ll: loc_key }));
   } catch (e) {
     console.log('Weather cache save failed: ' + e.message);
+  }
+}
+
+// Fixed location from the Clay settings (persisted in phone-side
+// localStorage by Clay). Both fields must hold valid decimal coordinates;
+// comma decimal separators are tolerated. Returns null when unset or
+// invalid — the caller then falls back to the phone GPS.
+function get_fixed_location() {
+  try {
+    var s = JSON.parse(localStorage.getItem('clay-settings')) || {};
+    var lat = parseFloat(String(s.KEY_LATITUDE || '').replace(',', '.'));
+    var lon = parseFloat(String(s.KEY_LONGITUDE || '').replace(',', '.'));
+    if (!isFinite(lat) || !isFinite(lon)) return null;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat: lat, lon: lon };
+  } catch (e) {
+    return null;
   }
 }
 
@@ -65,7 +85,7 @@ function hhmm(iso) {
   return iso.slice(-5); // "2026-09-21T06:42" → "06:42"
 }
 
-function fetch_weather(lat, lon) {
+function fetch_weather(lat, lon, loc_key) {
   var url = 'https://api.open-meteo.com/v1/forecast' +
     '?latitude=' + lat.toFixed(4) +
     '&longitude=' + lon.toFixed(4) +
@@ -111,7 +131,7 @@ function fetch_weather(lat, lon) {
         payload[keys.KEY_SUNSET] = hhmm(daily.sunset[0]);
       }
       send_weather(payload);
-      save_cache(payload);
+      save_cache(payload, loc_key);
     } catch (e) {
       console.log('Open-Meteo parse error: ' + e.message);
     }
@@ -126,7 +146,7 @@ function fetch_weather(lat, lon) {
 function get_position() {
   navigator.geolocation.getCurrentPosition(
     function (pos) {
-      fetch_weather(pos.coords.latitude, pos.coords.longitude);
+      fetch_weather(pos.coords.latitude, pos.coords.longitude, 'gps');
     },
     function (err) {
       console.log('Geolocation failed: ' + err.message);
@@ -136,10 +156,19 @@ function get_position() {
 }
 
 function fetch() {
-  var cached = load_cache();
+  var fixed = get_fixed_location();
+  var loc_key = fixed
+    ? fixed.lat.toFixed(4) + ',' + fixed.lon.toFixed(4)
+    : 'gps';
+  var cached = load_cache(loc_key);
   if (cached) {
     console.log('Weather cache hit (' + cached.age_s + 's old)');
     send_weather(cached.payload);
+    return;
+  }
+  if (fixed) {
+    console.log('Weather fixed location ' + loc_key);
+    fetch_weather(fixed.lat, fixed.lon, loc_key);
     return;
   }
   if (typeof navigator === 'undefined' || !navigator.geolocation) {

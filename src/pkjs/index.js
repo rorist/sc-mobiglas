@@ -34,3 +34,10 @@ Pebble.addEventListener('appmessage', function (e) {
     Weather.fetch();
   }
 });
+
+// Refresh the weather when settings are saved: the cache (keyed by
+// location) makes this free when nothing changed — changing the fixed
+// location applies immediately instead of waiting for the next tick.
+Pebble.addEventListener('webviewclosed', function () {
+  Weather.fetch();
+});
