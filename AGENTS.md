@@ -297,6 +297,14 @@ config.js ───────┼─► index.js ──► AppMessage.send()
   phone-side timers are unreliable on Android)
 - **Cache:** localStorage `sc-weather-cache`, TTL 10 min — `fetch()` is cache-first: a
   relaunch shows the last weather instantly (no `---` flash) and saves API calls
+- **Cache key:** the cache is keyed by location (`"lat,lon"` @4 decimals, or `"gps"`), so
+  switching city never serves another city's weather
+- **Fixed location (0.3.3):** Clay settings offer a city search — the `custom-clay.js`
+  customFn queries the Open-Meteo geocoding API and fills `KEY_LATITUDE`/`KEY_LONGITUDE`;
+  `weather.js` `get_fixed_location()` reads them from Clay's `clay-settings` localStorage
+  (comma decimals tolerated) and uses them instead of the phone GPS when valid, GPS fallback
+  otherwise. Keys declared in `messageKeys` but never dispatched C-side (phone-side only).
+  `index.js` refetches on `webviewclosed`, so a new city applies right after Save
 
 ### config.js + custom-clay.js
 
