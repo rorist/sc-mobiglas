@@ -1,7 +1,7 @@
 {
   "name": "sc-mobiglas",
   "author": "Rorist",
-  "version": "0.3.3",
+  "version": "0.3.3.1",
   "description": "A fan-made watchface inspired by Star Citizen's holographic mobiGlas interface.\n\nTime (12h/24h), live weather (temperature, conditions, wind, humidity, UV, sunrise/sunset), health data (heart rate and steps), and battery level, all in a clean sci-fi layout.\n\nMake it yours: 9 manufacturer logos (Aegis, Anvil, RSI, Drake...), 5 accent colors, and toggle panels on or off.\n\nEvery Pebble gets its own layout: PT2, Pebble Round 2, and Pebble 2 Duo.\n\nSources will be published on GitHub soon!\n\nUnofficial fan project, not affiliated with Cloud Imperium Games.",
   "license": "MIT",
   "keywords": [
@@ -31,6 +31,19 @@
       "health",
       "configurable",
       "location"
+    ],
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": { "domains": ["api.open-meteo.com", "geocoding-api.open-meteo.com"] },
+        "reason": "Fetches the weather forecast and resolves the fixed location city",
+        "required": true
+      },
+      {
+        "name": "Location",
+        "reason": "Optional GPS fallback when no fixed location is set",
+        "required": false
+      }
     ],
     "watchapp": {
       "watchface": true
@@ -68,8 +81,7 @@
       "KEY_DEBUG_ACTIVE",
       "KEY_DEBUG_RKCAL",
       "KEY_DEBUG_DSLEEP",
-      "KEY_LATITUDE",
-      "KEY_LONGITUDE"
+      "KEY_LOCATION_NAME"
     ],
     "resources": {
       "media": [

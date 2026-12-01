@@ -114,37 +114,11 @@ module.exports = [
       },
       {
         "type": "input",
-        "id": "location-search",
-        "label": "City search",
-        "description": "Fixes the weather location - saves battery, works without GPS",
+        "messageKey": "KEY_LOCATION_NAME",
+        "label": "Fixed location (city)",
+        "description": "Fixes the weather location - saves battery, works without GPS. Empty = phone GPS",
         "attributes": {
           "placeholder": "e.g. Zurich"
-        }
-      },
-      {
-        "type": "button",
-        "id": "location-search-btn",
-        "defaultValue": "Search"
-      },
-      {
-        "type": "text",
-        "id": "location-results",
-        "defaultValue": ""
-      },
-      {
-        "type": "input",
-        "messageKey": "KEY_LATITUDE",
-        "label": "Latitude",
-        "attributes": {
-          "placeholder": "e.g. 47.516"
-        }
-      },
-      {
-        "type": "input",
-        "messageKey": "KEY_LONGITUDE",
-        "label": "Longitude",
-        "attributes": {
-          "placeholder": "e.g. 8.63282"
         }
       }
     ]

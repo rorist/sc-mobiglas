@@ -52,20 +52,77 @@ function save_cache(payload, loc_key) {
 }
 
 // Fixed location from the Clay settings (persisted in phone-side
-// localStorage by Clay). Both fields must hold valid decimal coordinates;
-// comma decimal separators are tolerated. Returns null when unset or
-// invalid — the caller then falls back to the phone GPS.
-function get_fixed_location() {
+// localStorage by Clay). The settings page is opened as a data: URI
+// (opaque origin) and cannot make network requests, so the city name is
+// geocoded HERE (PKJS side) and the resolved coordinates are cached per
+// name in localStorage. An unknown city or a network error falls back to
+// the phone GPS.
+var GEOCACHE_PREFIX = 'sc-geocode:';
+
+// Returns the cached coordinates for a city name, or null.
+function load_geocode(name) {
+  try {
+    var raw = localStorage.getItem(GEOCACHE_PREFIX + name.toLowerCase());
+    if (!raw) return null;
+    var c = JSON.parse(raw);
+    if (c && typeof c.lat === 'number' && typeof c.lon === 'number') {
+      return { lat: c.lat, lon: c.lon };
+    }
+  } catch (e) {}
+  return null;
+}
+
+// Fixed city from the Clay settings: { name } or null (GPS).
+function get_fixed_city() {
   try {
     var s = JSON.parse(localStorage.getItem('clay-settings')) || {};
-    var lat = parseFloat(String(s.KEY_LATITUDE || '').replace(',', '.'));
-    var lon = parseFloat(String(s.KEY_LONGITUDE || '').replace(',', '.'));
-    if (!isFinite(lat) || !isFinite(lon)) return null;
-    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
-    return { lat: lat, lon: lon };
+    var name = String(s.KEY_LOCATION_NAME || '').trim();
+    return name ? { name: name } : null;
   } catch (e) {
     return null;
   }
+}
+
+// Resolves a city name (top Open-Meteo result, cached) then resumes the
+// weather flow; falls back to GPS on failure.
+function geocode_city(name) {
+  var coords = load_geocode(name);
+  if (coords) {
+    do_fetch({ lat: coords.lat, lon: coords.lon });
+    return;
+  }
+  var url = 'https://geocoding-api.open-meteo.com/v1/search' +
+    '?name=' + encodeURIComponent(name) +
+    '&count=1&language=en&format=json';
+  var req = new XMLHttpRequest();
+  req.onload = function () {
+    var lat = null;
+    var lon = null;
+    try {
+      var r = (JSON.parse(req.responseText).results || [])[0];
+      if (r) {
+        lat = r.latitude;
+        lon = r.longitude;
+      }
+    } catch (e) {}
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      console.log('Geocoding failed for "' + name + '" — using GPS');
+      do_fetch(null);
+      return;
+    }
+    try {
+      localStorage.setItem(GEOCACHE_PREFIX + name.toLowerCase(),
+        JSON.stringify({ lat: lat, lon: lon }));
+    } catch (e) {}
+    console.log('Geocoded "' + name + '" to ' + lat + ',' + lon);
+    do_fetch({ lat: lat, lon: lon });
+  };
+  req.onerror = function () {
+    console.log('Geocoding request error for "' + name + '" — using GPS');
+    do_fetch(null);
+  };
+  req.open('GET', url);
+  req.send();
 }
 
 function send_weather(payload) {
@@ -155,20 +212,17 @@ function get_position() {
   );
 }
 
-function fetch() {
-  var fixed = get_fixed_location();
-  var loc_key = fixed
-    ? fixed.lat.toFixed(4) + ',' + fixed.lon.toFixed(4)
-    : 'gps';
+function do_fetch(loc) {
+  var loc_key = loc ? loc.lat.toFixed(4) + ',' + loc.lon.toFixed(4) : 'gps';
   var cached = load_cache(loc_key);
   if (cached) {
     console.log('Weather cache hit (' + cached.age_s + 's old)');
     send_weather(cached.payload);
     return;
   }
-  if (fixed) {
+  if (loc) {
     console.log('Weather fixed location ' + loc_key);
-    fetch_weather(fixed.lat, fixed.lon, loc_key);
+    fetch_weather(loc.lat, loc.lon, loc_key);
     return;
   }
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -176,6 +230,15 @@ function fetch() {
     return;
   }
   get_position();
+}
+
+function fetch() {
+  var city = get_fixed_city();
+  if (city) {
+    geocode_city(city.name);
+    return;
+  }
+  do_fetch(null);
 }
 
 module.exports = {

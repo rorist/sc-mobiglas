@@ -1,5 +1,11 @@
 # Changelog: sc-mobiglas
 
+## [0.3.3.1] - 2026-12-01
+
+### Fixed
+
+- **City search for the weather location**: the settings page itself has no network access, so the search never worked there. Geocoding now happens in the app — type a city name in the settings and the weather uses it.
+
 ## [0.3.3] - 2026-12-01
 
 ### Added
