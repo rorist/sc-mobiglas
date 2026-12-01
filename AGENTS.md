@@ -22,15 +22,15 @@ layout, Rajdhani font, cyan-on-black palette.
 
 ### Color Palette (`watchface.h`)
 
-| Token            | Definition                                      | Usage                                         |
-| ---------------- | ----------------------------------------------- | --------------------------------------------- |
-| `COLOR_PRIMARY` | `GColorVividCerulean` `#00aaff`               | Borders, icons, chrome                        |
-| `COLOR_GAUGE_BG`| `GColorCobaltBlue` `#0055aa`                  | Ring gauge tracks (color platforms)          |
-| `COLOR_BG`      | `GColorBlack`                                 | Window background                             |
-| `COLOR_PANEL_BG`| `PBL_IF_BW_ELSE(GColorBlack, GColorOxfordBlue)`| Panel fill (gabbro: global background)        |
-| `COLOR_WARN`    | `PBL_IF_BW_ELSE(GColorWhite, GColorOrange)`    | RAIN/SNOW, low battery, HR abnormal, COM ERR  |
-| `COLOR_SAFE`    | `PBL_IF_BW_ELSE(GColorWhite, GColorMalachite)` | Charging battery, HR normal                   |
-| `COLOR_ALERT`   | `PBL_IF_BW_ELSE(GColorWhite, GColorRed)`       | STORM icon                                    |
+| Token            | Definition                                      | Usage                                        |
+| ---------------- | ----------------------------------------------- | -------------------------------------------- |
+| `COLOR_PRIMARY`  | `GColorVividCerulean` `#00aaff`                 | Borders, icons, chrome                       |
+| `COLOR_GAUGE_BG` | `GColorCobaltBlue` `#0055aa`                    | Ring gauge tracks (color platforms)          |
+| `COLOR_BG`       | `GColorBlack`                                   | Window background                            |
+| `COLOR_PANEL_BG` | `PBL_IF_BW_ELSE(GColorBlack, GColorOxfordBlue)` | Panel fill (gabbro: global background)       |
+| `COLOR_WARN`     | `PBL_IF_BW_ELSE(GColorWhite, GColorOrange)`     | RAIN/SNOW, low battery, HR abnormal, COM ERR |
+| `COLOR_SAFE`     | `PBL_IF_BW_ELSE(GColorWhite, GColorMalachite)`  | Charging battery, HR normal                  |
+| `COLOR_ALERT`    | `PBL_IF_BW_ELSE(GColorWhite, GColorRed)`        | STORM icon                                   |
 
 On flint (1-bit) orange/red binarize to black on black = invisible → semantic colors are
 clamped to white **in `watchface.h`**; the gauge track is handled in `medical_panel.c`
@@ -73,8 +73,8 @@ plus named getters; persisted as argb per slot (`storage_load/save_color`); Clay
   `draw_panel_border()`); gabbro = no-op (global background + separators, see
   Multi-platform)
 - Headers: `draw_panel_header()` / `draw_panel_header_ex()` — accent bar + uppercase label
-  + partial underline + ↗ arrow; `_ex` adds a right-aligned label (available, currently
-  unused)
+  - partial underline + ↗ arrow; `_ex` adds a right-aligned label (available, currently
+    unused)
 - Content rect `panel_content_rect()` (panel.h): x+4, w−8; flint y+16, h−16 / others
   y+18, h−22 (3px below the header underline, 4px bottom pad)
 - `draw_corner_accents()` has been **deleted** (dead code, 2026-09-30)
@@ -108,12 +108,12 @@ panel_count). Panels toggle via config bitmask bits 2–4 (PANEL_TIME is always 
   `PBL_IF_ROUND_ELSE(24, 3)` / 2
 - **Min heights (`watchface.h`):**
 
-| Panel   | emery / gabbro | flint                      |
-| ------- | -------------- | -------------------------- |
-| TIME    | 88             | 74 (48px face + 14px date) |
-| MEDICAL | 70             | 56                         |
-| ENVIRON | 70             | 56                         |
-| SYSTEMS | 38 (14px line + pad) | 32                  |
+| Panel   | emery / gabbro       | flint                      |
+| ------- | -------------------- | -------------------------- |
+| TIME    | 88                   | 74 (48px face + 14px date) |
+| MEDICAL | 70                   | 56                         |
+| ENVIRON | 70                   | 56                         |
+| SYSTEMS | 38 (14px line + pad) | 32                         |
 
 flint mins sum to the exact available height (168 − 2×2 − 2×1 = 162).
 
@@ -247,8 +247,8 @@ SUNRISE, SUNSET; SYS: BAT, COM.
 ### SYSTEMS (`systems_panel.c`)
 
 - Header `SYSTEMS`; content line: `BAT {n}%` left (VALUE color; SAFE charging / WARN ≤ 20%)
-  + adaptive battery bar (3–6 segments, min 20px) + `COM OK/ERR` right (VALUE / WARN;
-  `draw_comm_icon()`, 2px dot on flint)
+  - adaptive battery bar (3–6 segments, min 20px) + `COM OK/ERR` right (VALUE / WARN;
+    `draw_comm_icon()`, 2px dot on flint)
 - Solo COM → left-aligned; no metrics → header only
 - Battery via `battery_state_service_peek()`, Bluetooth via
   `bluetooth_connection_service_peek()`
@@ -299,7 +299,7 @@ config.js ───────┼─► index.js ──► AppMessage.send()
   relaunch shows the last weather instantly (no `---` flash) and saves API calls
 - **Cache key:** the cache is keyed by location (`"lat,lon"` @4 decimals, or `"gps"`), so
   switching city never serves another city's weather
-- **Fixed location (0.3.3.1):** Clay settings offer a plain text field `KEY_LOCATION_NAME`
+- **Fixed location (0.3.4):** Clay settings offer a plain text field `KEY_LOCATION_NAME`
   ("Fixed location (city)" — empty = phone GPS). Geocoding happens **in the PKJS**
   (`weather.js` `geocode_city()`): XHR to `geocoding-api.open-meteo.com` (top result) with a
   `sc-geocode:<name>` localStorage cache (keyed lowercase); unknown city or network error →
@@ -328,7 +328,7 @@ config.js ───────┼─► index.js ──► AppMessage.send()
   permissions/network access it declares. Declare them **inside the `"pebble"` wrapper**
   (waf reads `info_json["pebble"]` — top-level entries are silently ignored):
   `usesPermissions: [{name: "Internet", parameters: {domains: [...]}, reason, required},
-  {name: "Location", reason, required}]`. Missing declaration = build warning; a strict
+{name: "Location", reason, required}]`. Missing declaration = build warning; a strict
   future runtime would cut PKJS network + GPS.
 
 ---
