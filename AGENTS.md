@@ -301,15 +301,31 @@ config.js ───────┼─► index.js ──► AppMessage.send()
   relaunch shows the last weather instantly (no `---` flash) and saves API calls
 - **Cache key:** the cache is keyed by location (`"lat,lon"` @4 decimals, or `"gps"`), so
   switching city never serves another city's weather
-- **Fixed location (0.3.4):** Clay settings offer a plain text field `KEY_LOCATION_NAME`
-  ("Fixed location (city)" — empty = phone GPS). Geocoding happens **in the PKJS**
-  (`weather.js` `geocode_city()`): XHR to `geocoding-api.open-meteo.com` (top result) with a
-  `sc-geocode:<name>` localStorage cache (keyed lowercase); unknown city or network error →
-  log + GPS fallback. The Clay settings page itself has **no network access**: the phone app
-  opens it as a `data:` URI (opaque origin, XHR blocked — only the pypkjs/emulator path gets
-  an http URL), so in-page search can never work on a real phone. Keys declared in
-  `messageKeys` but never dispatched C-side (phone-side only).
-  `index.js` refetches on `webviewclosed`, so a new city applies right after Save
+- **Fixed location (0.3.6):** the settings have a **Fixed location (manual)**
+  toggle (default OFF = phone GPS — hides the search entirely). ON shows a
+  **City search** (input + Search button + results list, `custom-clay.js`
+  `geocode()`): XHR to `geocoding-api.open-meteo.com` count=5, optional
+  `"City, CC"` country hint (2-letter suffix after a comma — that country's
+  match is surfaced first; empty base result retries the raw string once).
+  Section layout: always-visible mode line ("Weather uses: …" — phone GPS /
+  resolved city / manual coords) right under the Location heading, then the
+  toggle, then two blocks — the City search (results directly under the
+  button; internal separator lines removed by a customFn style injection —
+  Clay draws them as `:after` pseudo-elements, inline styles can't touch
+  them) and the fused `KEY_LATITUDE` field (single separator between the
+  blocks). Picking a result writes the pair, records the city in
+  `KEY_LOCATION_RESOLVED` (persisted input kept hidden) and clears the
+  results list. Manual entry also possible (dot decimals — a comma is the
+  pair separator). Item show/hide = Clay's native `item.hide()/.show()`
+  (adds/removes the `.hide` class — keeps sibling margin logic intact). ⚠️ In-page geocoding needs
+  the `usesPermissions` Internet declaration (SDK 4.44, manifestVersion 2):
+  WITHOUT it the Clay page is a `data:` URI with no network access
+  (0.3.3-era failure); WITH the domains declared the same page CAN XHR
+  (validated on device 2026-12-02). All three keys are phone-side only
+  (`weather.js` `get_fixed_location()` — the manual toggle is authoritative:
+  OFF → GPS even with stored coordinates — never dispatched C-side).
+  `index.js` refetches on `webviewclosed`, so a new city applies right
+  after Save
 
 ### config.js + custom-clay.js
 

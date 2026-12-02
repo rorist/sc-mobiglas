@@ -1,5 +1,20 @@
 # Changelog: sc-mobiglas
 
+## [0.3.6] - 2026-12-02
+
+### Fixed
+
+- **City search**: back in the settings page with a proper results list — the page can now query the geocoding API directly (the Internet permissions declared for the app cover the settings page too). The plain text field is gone.
+
+### Added
+
+- **Country hint in the search**: type "Zurich, CH" and the Swiss city is surfaced first in the results.
+- **Resolved city kept**: the picked city is stored in a hidden read-only field and shown in the "Weather uses" mode line — you always know what your fixed location is.
+
+### Changed
+
+- **GPS / fixed-location mode**: the location settings default to phone GPS; a toggle reveals the city search and the coordinates. One fused "Latitude, Longitude" field instead of two, and the settings always show what the weather uses (phone GPS / resolved city / manual coords).
+
 ## [0.3.5] - 2026-12-01
 
 ### Added

@@ -113,12 +113,52 @@ module.exports = [
         "defaultValue": "Location"
       },
       {
-        "type": "input",
-        "messageKey": "KEY_LOCATION_NAME",
-        "label": "Fixed location (city)",
-        "description": "Fixes the weather location - saves battery, works without GPS. City name, optionally with a country code (e.g. 'Zurich, CH'). Empty = phone GPS",
+        "type": "text",
+        "id": "location-mode",
+        "defaultValue": ""
+      },
+      {
+        "type": "toggle",
+        "messageKey": "KEY_LOCATION_MANUAL",
+        "label": "Fixed location (manual)",
+        "defaultValue": false,
         "attributes": {
-          "placeholder": "e.g. Zurich, CH"
+          "name": "manual-toggle"
+        }
+      },
+      {
+        "type": "input",
+        "messageKey": "KEY_LATITUDE",
+        "label": "Latitude, Longitude",
+        "attributes": {
+          "name": "coords-field",
+          "placeholder": "e.g. 47.3769, 8.5417"
+        }
+      },
+      {
+        "type": "input",
+        "messageKey": "KEY_LOCATION_RESOLVED",
+        "label": "City (resolved)",
+        "attributes": {
+          "name": "resolved-field",
+          "placeholder": "filled by the search"
+        }
+      },
+      {
+        "type": "input",
+        "id": "location-search",
+        "label": "City search",
+        "attributes": {
+          "name": "search-field",
+          "placeholder": "e.g. Zurich"
+        }
+      },
+      {
+        "type": "button",
+        "id": "location-search-btn",
+        "defaultValue": "Search",
+        "attributes": {
+          "name": "search-btn-el"
         }
       },
       {
