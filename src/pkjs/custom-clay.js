@@ -8,7 +8,6 @@
 //    of the phone GPS.
 module.exports = function(minified) {
   var clayConfig = this;
-  var $ = minified.$;
 
   // Query parser: "Oron, CH" -> base "Oron" + country hint "CH" (optional
   // 2-letter code after the last comma). Plain names pass through.
@@ -20,6 +19,13 @@ module.exports = function(minified) {
     };
   }
 
+  // Escape API strings before they reach innerHTML (Clay .set() writes
+  // innerHTML — see manipulators.js).
+  function escape_html(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   // Mode indicator — the always-visible "Weather uses:" line at the top
   // of the Location section. manual = fixed-location toggle; coords =
   // "lat, lon" pair string; city = resolved name from the search.
@@ -28,7 +34,8 @@ module.exports = function(minified) {
       modeItem.set('<b>Weather uses: phone GPS</b>');
     } else if (coords) {
       modeItem.set('<b>Weather uses: ' +
-        (city || coords + ' <em>(manual coords)</em>') + '</b>');
+        (escape_html(city || '') ||
+          escape_html(coords) + ' <em>(manual coords)</em>') + '</b>');
     } else {
       modeItem.set('<b>Weather uses:</b> search a city above');
     }
@@ -42,11 +49,13 @@ module.exports = function(minified) {
     if (show) { item.show(); } else { item.hide(); }
   }
 
-  // Manual mode shows the search + coords; the resolved-city store input is
-  // always hidden (the mode line at the top of the section carries it).
+  // Manual mode shows the search block (field, button, results) + coords;
+  // the resolved-city store input is always hidden (the mode line at the
+  // top of the section carries it).
   function apply_mode(items, manual) {
     set_visible(items.searchField, manual);
     set_visible(items.searchBtn, manual);
+    set_visible(items.results, manual);
     set_visible(items.coords, manual);
     set_visible(items.resolved, false);
   }
@@ -93,12 +102,13 @@ module.exports = function(minified) {
           (r.country_code ? ' (' + r.country_code + ')' : '');
         html += '<li style="margin:0.15em 0"><a class="city-result"' +
           ' data-lat="' + r.latitude + '" data-lon="' + r.longitude +
-          '" data-name="' + name.replace(/"/g, '&quot;') +
-          '" href="#" style="text-decoration:none">' + name + '</a></li>';
+          '" data-name="' + escape_html(name) +
+          '" href="#" style="text-decoration:none">' + escape_html(name) +
+          '</a></li>';
       }
       html += '</ul>';
       resultsItem.set(html);
-      var links = $$('.city-result');
+      var links = document.querySelectorAll('.city-result');
       for (var j = 0; j < links.length; j++) {
         links[j].onclick = function(ev) {
           ev.preventDefault();
@@ -143,11 +153,13 @@ module.exports = function(minified) {
     var latItem = clayConfig.getItemByMessageKey('KEY_LATITUDE');
     var resolvedItem = clayConfig.getItemByMessageKey(
       'KEY_LOCATION_RESOLVED');
+    var results = clayConfig.getItemById('location-results');
     var items = {
       searchField: clayConfig.getItemById('location-search'),
       searchBtn: clayConfig.getItemById('location-search-btn'),
       coords: latItem,
-      resolved: resolvedItem
+      resolved: resolvedItem,
+      results: results
     };
     var ro = document.querySelector('[name="resolved-field"]');
     if (ro) ro.setAttribute('readonly', 'readonly');
@@ -176,7 +188,6 @@ module.exports = function(minified) {
       resComp.classList.add('clay-no-sep');
     }
 
-    var results = clayConfig.getItemById('location-results');
     var modeLine = clayConfig.getItemById('location-mode');
     var searchInput = items.searchField;
     if (results && modeLine && latItem && searchInput && items.searchBtn) {

@@ -53,12 +53,12 @@ function save_cache(payload, loc_key) {
 
 // Fixed location from the Clay settings (persisted in phone-side
 // localStorage by Clay). KEY_LOCATION_MANUAL gates the whole feature:
-// OFF (default) = phone GPS even if coordinates are stored. KEY_LATITUDE
-// holds a fused "lat, lon" pair
-// (dot decimals — a comma is the pair separator, so comma-decimal input
-// falls back to GPS, predictable). KEY_LOCATION_RESOLVED carries the
-// search-resolved city name, display-only. Returns null when unset or
-// invalid — the caller then falls back to the phone GPS.
+// OFF (default) = phone GPS even if coordinates are stored.
+// KEY_LATITUDE holds a fused "lat, lon" pair — dot decimals only, a comma
+// is the pair separator (comma-decimal input falls back to GPS,
+// predictable). KEY_LOCATION_RESOLVED carries the search-resolved city
+// name, display-only. Returns null when unset or invalid — the caller
+// then falls back to the phone GPS.
 function get_fixed_location() {
   try {
     var s = JSON.parse(localStorage.getItem('clay-settings')) || {};
